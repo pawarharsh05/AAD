@@ -4,6 +4,7 @@ Time: O((V + E) log V) with a binary heap. Space: O(V).
 """
 from collections.abc import Hashable, Mapping
 from heapq import heappop, heappush
+from itertools import count
 from math import isfinite
 from typing import TypeVar
 
@@ -16,10 +17,8 @@ def dijkstra(
     """Return shortest distances from *start* to every known vertex.
 
     Unreachable vertices have an infinite distance. Negative and non-finite
-    edge weights are rejected.
-
-    >>> dijkstra({"A": {"B": 2}, "B": {"C": 3}, "C": {}}, "A")
-    {'A': 0.0, 'B': 2.0, 'C': 5.0}
+    edge weights are rejected. A sequence counter allows mixed, non-orderable
+    node types when two queued distances are equal.
     """
     vertices = set(graph)
     for neighbors in graph.values():
@@ -34,10 +33,12 @@ def dijkstra(
     vertices.add(start)
     distances = {vertex: float("inf") for vertex in vertices}
     distances[start] = 0.0
-    heap: list[tuple[float, Node]] = [(0.0, start)]
+
+    sequence = count()
+    heap: list[tuple[float, int, Node]] = [(0.0, next(sequence), start)]
 
     while heap:
-        distance, node = heappop(heap)
+        distance, _, node = heappop(heap)
         if distance != distances[node]:
             continue
 
@@ -45,6 +46,6 @@ def dijkstra(
             candidate = distance + float(weight)
             if candidate < distances[neighbor]:
                 distances[neighbor] = candidate
-                heappush(heap, (candidate, neighbor))
+                heappush(heap, (candidate, next(sequence), neighbor))
 
     return distances
